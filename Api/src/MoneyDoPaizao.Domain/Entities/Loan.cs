@@ -11,13 +11,13 @@ public sealed class Loan : IManagedRecord
     public string? Notes { get; private set; }
 
     public void Update(Guid customerId, decimal principalAmount, int dueDay, decimal monthlyInterestRatePercent,
-        decimal lateDailyInterestRatePercent, string? notes)
+        decimal lateDailyInterestAmount, string? notes)
     {
         CustomerId = customerId;
         PrincipalAmount = principalAmount;
         DueDay = dueDay;
         MonthlyInterestRatePercent = monthlyInterestRatePercent;
-        LateDailyInterestRatePercent = lateDailyInterestRatePercent;
+        LateDailyInterestAmount = lateDailyInterestAmount;
         Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
     }
 
@@ -31,7 +31,9 @@ public sealed class Loan : IManagedRecord
         decimal principalAmount,
         int dueDay,
         decimal monthlyInterestRatePercent,
-        decimal lateDailyInterestRatePercent)
+        decimal lateDailyInterestAmount,
+        DateOnly nextDueDate,
+        DateTime createdAtUtc)
     {
         Id = Guid.NewGuid();
         AccountId = accountId;
@@ -39,9 +41,10 @@ public sealed class Loan : IManagedRecord
         PrincipalAmount = principalAmount;
         DueDay = dueDay;
         MonthlyInterestRatePercent = monthlyInterestRatePercent;
-        LateDailyInterestRatePercent = lateDailyInterestRatePercent;
+        LateDailyInterestAmount = lateDailyInterestAmount;
+        NextDueDate = nextDueDate;
         Status = LoanStatus.Active;
-        CreatedAtUtc = DateTime.UtcNow;
+        CreatedAtUtc = createdAtUtc;
     }
 
     public Guid Id { get; private set; }
@@ -51,7 +54,8 @@ public sealed class Loan : IManagedRecord
     public decimal PrincipalAmount { get; private set; }
     public int DueDay { get; private set; }
     public decimal MonthlyInterestRatePercent { get; private set; }
-    public decimal LateDailyInterestRatePercent { get; private set; }
+    public decimal LateDailyInterestAmount { get; private set; }
+    public DateOnly NextDueDate { get; private set; }
     public LoanStatus Status { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public ICollection<LoanPayment> Payments { get; private set; } = new List<LoanPayment>();
@@ -62,10 +66,13 @@ public sealed class Loan : IManagedRecord
         decimal principalAmount,
         int dueDay,
         decimal monthlyInterestRatePercent,
-        decimal lateDailyInterestRatePercent,
+        decimal lateDailyInterestAmount,
+        DateOnly nextDueDate,
+        DateTime createdAtUtc,
         string? notes = null)
     {
-        return new Loan(accountId, customerId, principalAmount, dueDay, monthlyInterestRatePercent, lateDailyInterestRatePercent)
+        return new Loan(accountId, customerId, principalAmount, dueDay, monthlyInterestRatePercent,
+            lateDailyInterestAmount, nextDueDate, createdAtUtc)
         {
             Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim()
         };
@@ -75,6 +82,8 @@ public sealed class Loan : IManagedRecord
     {
         Customer = customer;
     }
+
+    public void ScheduleDueDate(DateOnly dueDate) => NextDueDate = dueDate;
 
     public void MarkAsPaid()
     {

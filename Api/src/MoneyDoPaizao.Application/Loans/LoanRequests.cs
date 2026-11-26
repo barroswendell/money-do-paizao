@@ -5,7 +5,7 @@ public sealed record LoanCreateRequest(
     decimal PrincipalAmount,
     int DueDay,
     decimal MonthlyInterestRatePercent,
-    decimal LateDailyInterestRatePercent,
+    decimal? LateDailyInterestAmount,
     string? Notes = null);
 
 public sealed record LoanPaymentRequest(string Type, Guid? RequestId = null);
@@ -28,8 +28,8 @@ public sealed record LoanResponse(
     decimal PrincipalAmount,
     int DueDay,
     decimal MonthlyInterestRatePercent,
-    decimal LateDailyInterestRatePercent,
-    DateTime DueDate,
+    decimal LateDailyInterestAmount,
+    DateOnly DueDate,
     int DaysLate,
     decimal InterestDue,
     decimal TotalDue,

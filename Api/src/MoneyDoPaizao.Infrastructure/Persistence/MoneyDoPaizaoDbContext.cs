@@ -85,7 +85,8 @@ public sealed class MoneyDoPaizaoDbContext(DbContextOptions<MoneyDoPaizaoDbConte
         loan.HasKey(item => item.Id);
         loan.Property(item => item.PrincipalAmount).HasPrecision(18, 2).IsRequired();
         loan.Property(item => item.MonthlyInterestRatePercent).HasPrecision(8, 4).IsRequired();
-        loan.Property(item => item.LateDailyInterestRatePercent).HasPrecision(8, 4).IsRequired();
+        loan.Property(item => item.LateDailyInterestAmount).HasPrecision(22, 2).IsRequired();
+        loan.Property(item => item.NextDueDate).IsRequired();
         loan.Property(item => item.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
         loan.Property(item => item.Notes).HasMaxLength(500);
         loan.Property(item => item.AccountId).IsRequired();

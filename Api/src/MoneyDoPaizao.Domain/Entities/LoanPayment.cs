@@ -15,6 +15,7 @@ public sealed class LoanPayment
         decimal amount,
         decimal interestAmount,
         decimal principalAmount,
+        DateTime paidAtUtc,
         Guid? requestId)
     {
         Id = Guid.NewGuid();
@@ -25,7 +26,7 @@ public sealed class LoanPayment
         InterestAmount = interestAmount;
         PrincipalAmount = principalAmount;
         RequestId = requestId;
-        PaidAtUtc = DateTime.UtcNow;
+        PaidAtUtc = paidAtUtc;
     }
 
     public Guid Id { get; private set; }
@@ -48,9 +49,10 @@ public sealed class LoanPayment
         decimal amount,
         decimal interestAmount,
         decimal principalAmount,
+        DateTime paidAtUtc,
         Guid? requestId = null)
     {
-        return new LoanPayment(accountId, loanId, type, amount, interestAmount, principalAmount, requestId);
+        return new LoanPayment(accountId, loanId, type, amount, interestAmount, principalAmount, paidAtUtc, requestId);
     }
 
     public void AttachReceipt(string name, string contentType, byte[] content)

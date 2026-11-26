@@ -170,6 +170,44 @@ public static class DatabaseSeeder
             ALTER TABLE public.loan_payments ADD COLUMN IF NOT EXISTS request_id uuid;
             ALTER TABLE public.loan_payments ADD COLUMN IF NOT EXISTS receipt_name varchar(160);
 
+            ALTER TABLE public.loans ADD COLUMN IF NOT EXISTS late_daily_interest_amount numeric(22,2);
+            ALTER TABLE public.loans ADD COLUMN IF NOT EXISTS next_due_date date;
+
+            DO $$
+            BEGIN
+                IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'loans' AND column_name = 'late_daily_interest_rate_percent') THEN
+                    -- Preserve the old first day's charge as the new fixed daily charge.
+                    UPDATE public.loans
+                    SET late_daily_interest_amount = round(principal_amount * monthly_interest_rate_percent / 100 * (1 + late_daily_interest_rate_percent / 100), 2)
+                        - round(principal_amount * monthly_interest_rate_percent / 100, 2)
+                    WHERE late_daily_interest_amount IS NULL;
+                    ALTER TABLE public.loans ALTER COLUMN late_daily_interest_rate_percent SET DEFAULT 0;
+                END IF;
+            END $$;
+
+            UPDATE public.loans SET late_daily_interest_amount = 0 WHERE late_daily_interest_amount IS NULL;
+
+            -- Start at the month the old calculation was using, moving past any cycle already paid.
+            WITH current_period AS (
+                SELECT date_trunc('month', timezone('America/Sao_Paulo', now()))::date AS month_start
+            ), due_periods AS (
+                SELECT loan.id, loan.due_day,
+                    (period.month_start + CASE WHEN EXISTS (
+                        SELECT 1 FROM public.loan_payments AS payment
+                        WHERE payment.loan_id = loan.id AND payment.type = 'InterestOnly'
+                          AND payment.paid_at_utc >= (period.month_start::timestamp AT TIME ZONE 'America/Sao_Paulo')
+                    ) THEN interval '1 month' ELSE interval '0 month' END)::date AS month_start
+                FROM public.loans AS loan CROSS JOIN current_period AS period
+                WHERE loan.next_due_date IS NULL
+            )
+            UPDATE public.loans AS loan
+            SET next_due_date = LEAST(due.month_start + (due.due_day - 1), (due.month_start + interval '1 month - 1 day')::date)
+            FROM due_periods AS due
+            WHERE loan.id = due.id AND loan.next_due_date IS NULL;
+
+            ALTER TABLE public.loans ALTER COLUMN late_daily_interest_amount SET NOT NULL;
+            ALTER TABLE public.loans ALTER COLUMN next_due_date SET NOT NULL;
+
             CREATE TABLE IF NOT EXISTS public.loan_payment_receipts (
                 payment_id uuid PRIMARY KEY REFERENCES public.loan_payments (id) ON DELETE CASCADE,
                 content_type varchar(40) NOT NULL,

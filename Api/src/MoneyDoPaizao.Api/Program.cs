@@ -98,10 +98,11 @@ app.MapGet("/health/db", async (
                 statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
-        // The management endpoints require the audit schema to be installed.
         _ = await context.RecordAudits.AnyAsync(cancellationToken);
+        _ = await context.Loans.Select(loan => new { loan.LateDailyInterestAmount, loan.NextDueDate })
+            .FirstOrDefaultAsync(cancellationToken);
         logger.LogInformation("Health check do banco concluído com sucesso.");
-        return Results.Ok(new { status = "ok", database = "connected" });
+        return Results.Ok(new { status = "ok", database = "connected", loanDailyInterestUnit = "BRL" });
     }
     catch (Exception exception)
     {
