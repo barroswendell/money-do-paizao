@@ -39,7 +39,7 @@ export type Loan = {
   principalAmount: number;
   dueDay: number;
   monthlyInterestRatePercent: number;
-  lateDailyInterestRatePercent: number;
+  lateDailyInterestAmount: number;
   dueDate: string;
   daysLate: number;
   interestDue: number;
@@ -310,7 +310,7 @@ export function saveLoan(token: string, payload: {
   principalAmount: number;
   dueDay: number;
   monthlyInterestRatePercent: number;
-  lateDailyInterestRatePercent: number;
+  lateDailyInterestAmount: number;
   notes?: string;
 }, id?: string) {
   return saveRecord<Loan>(token, '/loans', payload, id);

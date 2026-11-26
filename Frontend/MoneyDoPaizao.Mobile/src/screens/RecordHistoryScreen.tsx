@@ -26,7 +26,7 @@ const actionLabels: Record<HistoryEntry['action'], string> = {
 const fieldLabels: Record<string, string> = {
   Name: 'Nome', Phone: 'Telefone', HasReferral: 'Possui indicação', Referral: 'Indicação',
   CustomerId: 'Cliente', PrincipalAmount: 'Valor do empréstimo', DueDay: 'Dia de vencimento',
-  MonthlyInterestRatePercent: 'Juros mensais', LateDailyInterestRatePercent: 'Juros por atraso ao dia', Notes: 'Observações',
+  MonthlyInterestRatePercent: 'Juros mensais', LateDailyInterestRatePercent: 'Juros por atraso ao dia (%)', LateDailyInterestAmount: 'Juros por atraso ao dia (R$)', NextDueDate: 'Próximo vencimento', Notes: 'Observações',
   ThemeId: 'Tema', EventDate: 'Data da festa', TotalAmount: 'Total', DepositReceived: 'Recebeu sinal',
   DepositAmount: 'Sinal', AdditionalReceivedAmount: 'Recebido além do sinal', ProductName: 'Produto',
   IsGift: 'Brinde', ProductId: 'Produto', Type: 'Tipo', Amount: 'Valor', EntryDate: 'Data',

@@ -51,7 +51,7 @@ export function LoansScreen({ navigation, route }: Props) {
   const [principalAmount, setPrincipalAmount] = useState('');
   const [dueDay, setDueDay] = useState('');
   const [monthlyInterest, setMonthlyInterest] = useState('');
-  const [lateDailyInterest, setLateDailyInterest] = useState('');
+  const [lateDailyInterestAmount, setLateDailyInterestAmount] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -69,7 +69,7 @@ export function LoansScreen({ navigation, route }: Props) {
     setPrincipalAmount(record ? formatMoneyInput(record.principalAmount) : '');
     setDueDay(record ? String(record.dueDay) : '');
     setMonthlyInterest(record ? String(record.monthlyInterestRatePercent).replace('.', ',') : '');
-    setLateDailyInterest(record ? String(record.lateDailyInterestRatePercent).replace('.', ',') : '');
+    setLateDailyInterestAmount(record ? formatMoneyInput(record.lateDailyInterestAmount ?? 0) : '');
     setNotes(record?.notes ?? '');
     setPickerOpen(false);
     setError('');
@@ -105,6 +105,12 @@ export function LoansScreen({ navigation, route }: Props) {
       return;
     }
 
+    const dailyInterestCents = lateDailyInterestAmount.trim() ? parseMoneyCents(lateDailyInterestAmount) : 0;
+    if (dailyInterestCents === null) {
+      setError('Informe um valor por dia de atraso em reais, com até duas casas decimais.');
+      return;
+    }
+
     try {
       setSaving(true);
       await saveLoan(token, {
@@ -112,7 +118,7 @@ export function LoansScreen({ navigation, route }: Props) {
         principalAmount: (parseMoneyCents(principalAmount) ?? 0) / 100,
         dueDay: Number(dueDay),
         monthlyInterestRatePercent: parseNumber(monthlyInterest),
-        lateDailyInterestRatePercent: parseNumber(lateDailyInterest),
+        lateDailyInterestAmount: dailyInterestCents / 100,
         notes,
       }, editor.record?.id);
       editor.close();
@@ -241,8 +247,8 @@ export function LoansScreen({ navigation, route }: Props) {
                 </View>
               </View>
 
-              <FieldLabel>Juros por atraso ao dia (%)</FieldLabel>
-              <Input accessibilityLabel="Juros por atraso ao dia (%)" editable={!termsLocked} className="mb-4" keyboardType="decimal-pad" onChangeText={setLateDailyInterest} placeholder="Ex.: 0,5" value={lateDailyInterest} />
+              <FieldLabel>Juros por atraso ao dia (R$)</FieldLabel>
+              <Input accessibilityLabel="Juros por atraso ao dia (R$)" editable={!termsLocked} className="mb-4" keyboardType="decimal-pad" onChangeText={setLateDailyInterestAmount} placeholder="0,00" value={lateDailyInterestAmount} />
 
               <FieldLabel>Observações (opcional)</FieldLabel>
               <Input accessibilityLabel="Observações do empréstimo" className="mb-4" maxLength={500} multiline
@@ -283,7 +289,7 @@ export function LoansScreen({ navigation, route }: Props) {
                   <View className="flex-row items-start justify-between">
                     <View className="flex-1 pr-3">
                       <Text className="text-[16px] font-extrabold text-foreground">{loan.customerName}</Text>
-                      <Text className="mt-1 text-[12px] text-muted">Vencimento: dia {loan.dueDay} · {loan.daysLate > 0 ? `${loan.daysLate} dias em atraso` : 'em dia'}</Text>
+                      <Text className="mt-1 text-[12px] text-muted">Vencimento: {formatDate(loan.dueDate)}{loan.daysLate > 0 ? ` · ${loan.daysLate} ${loan.daysLate === 1 ? 'dia' : 'dias'} em atraso` : ''}</Text>
                     </View>
                     <View className="flex-row items-center gap-2">
                       <View className={`rounded-full px-2.5 py-1 ${paid ? 'bg-primary' : loan.daysLate > 0 ? 'bg-destructive/10' : 'bg-selected'}`}>
@@ -300,7 +306,7 @@ export function LoansScreen({ navigation, route }: Props) {
                     <Text className="mt-1 text-[15px] font-extrabold text-foreground">{formatCurrency(loan.principalAmount)}</Text>
                   </View>
                   <View className="flex-1">
-                    <Text className="text-[11px] text-muted">Juros atual</Text>
+                    <Text className="text-[11px] text-muted">{paid ? 'Juros pagos na quitação' : 'Juros a pagar'}</Text>
                     <Text className="mt-1 text-[15px] font-extrabold text-foreground">{formatCurrency(loan.interestDue)}</Text>
                   </View>
                   <View className="flex-1">
@@ -342,7 +348,7 @@ export function LoansScreen({ navigation, route }: Props) {
 
                 {!paid ? (
                   <View className="flex-row gap-3">
-                    <Button accessibilityRole="button" className="flex-1 flex-row gap-2" onPress={() => openPayment(loan, 'InterestOnly')} variant="outline">
+                    <Button accessibilityRole="button" className="flex-1 flex-row gap-2" disabled={loan.interestDue === 0} onPress={() => openPayment(loan, 'InterestOnly')} variant="outline">
                       <Percent color={colors.foreground} size={16} strokeWidth={1.8} />
                       <ButtonText variant="outline">Pagar juros</ButtonText>
                     </Button>
