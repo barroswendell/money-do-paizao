@@ -27,6 +27,7 @@ const fieldLabels: Record<string, string> = {
   Name: 'Nome', Phone: 'Telefone', HasReferral: 'Possui indicação', Referral: 'Indicação',
   CustomerId: 'Cliente', PrincipalAmount: 'Valor do empréstimo', DueDay: 'Dia de vencimento',
   MonthlyInterestRatePercent: 'Juros mensais', LateDailyInterestRatePercent: 'Juros por atraso ao dia (%)', LateDailyInterestAmount: 'Juros por atraso ao dia (R$)', NextDueDate: 'Próximo vencimento', Notes: 'Observações',
+  InterestDue: 'Juros a pagar após o recálculo', TotalDue: 'Total a pagar após o recálculo',
   ThemeId: 'Tema', EventDate: 'Data da festa', TotalAmount: 'Total', DepositReceived: 'Recebeu sinal',
   DepositAmount: 'Sinal', AdditionalReceivedAmount: 'Recebido além do sinal', ProductName: 'Produto',
   IsGift: 'Brinde', ProductId: 'Produto', Type: 'Tipo', Amount: 'Valor', EntryDate: 'Data',
@@ -45,8 +46,9 @@ const enumValues: Record<string, string> = {
 const monetaryFields = new Set([
   'PrincipalAmount', 'TotalAmount', 'DepositAmount', 'AdditionalReceivedAmount', 'Amount', 'UnitPrice',
   'DownPaymentAmount', 'InstallmentAmount', 'LastInstallmentAmount', 'InterestAmount', 'Price',
+  'LateDailyInterestAmount', 'InterestDue', 'TotalDue',
 ]);
-const dateFields = new Set(['EventDate', 'EntryDate', 'DueDate']);
+const dateFields = new Set(['EventDate', 'EntryDate', 'DueDate', 'NextDueDate']);
 const enumFields = new Set(['Status', 'Type', 'PaymentType']);
 const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'medium', timeZone: 'America/Sao_Paulo' });
 

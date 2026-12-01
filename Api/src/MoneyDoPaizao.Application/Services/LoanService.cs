@@ -36,12 +36,15 @@ public sealed class LoanService(
         var loan = await records.ChangeAsync<Loan>(accountId, ProductModule.Loans, id, async current =>
         {
             var dailyInterest = Validate(request);
-            if ((current.Payments.Count > 0 || current.Status == LoanStatus.Paid) &&
-                (current.CustomerId != request.CustomerId || current.PrincipalAmount != request.PrincipalAmount ||
-                 current.DueDay != request.DueDay || current.MonthlyInterestRatePercent != request.MonthlyInterestRatePercent ||
-                 current.LateDailyInterestAmount != dailyInterest))
+            var termsChanged = current.CustomerId != request.CustomerId || current.PrincipalAmount != request.PrincipalAmount ||
+                current.DueDay != request.DueDay || current.MonthlyInterestRatePercent != request.MonthlyInterestRatePercent;
+            if (current.Status == LoanStatus.Paid && (termsChanged || current.LateDailyInterestAmount != dailyInterest))
             {
-                throw new BusinessValidationException("Empréstimos com pagamento registrado permitem alterar apenas a observação.");
+                throw new BusinessValidationException("Empréstimos finalizados permitem alterar apenas a observação.");
+            }
+            if (current.Payments.Count > 0 && termsChanged)
+            {
+                throw new BusinessValidationException("Empréstimos com pagamento registrado permitem alterar apenas os juros diários em reais e a observação.");
             }
 
             var customer = current.CustomerId == request.CustomerId && current.Customer is not null

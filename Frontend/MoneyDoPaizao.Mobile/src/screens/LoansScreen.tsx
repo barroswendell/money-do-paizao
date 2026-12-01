@@ -75,6 +75,7 @@ export function LoansScreen({ navigation, route }: Props) {
     setError('');
   }, route.params.openCreate ?? false);
   const termsLocked = editor.record?.status === 'Paid' || !!editor.record?.payments?.length;
+  const dailyInterestLocked = editor.record?.status === 'Paid';
 
   async function loadData() {
     try {
@@ -207,7 +208,7 @@ export function LoansScreen({ navigation, route }: Props) {
           {editor.open ? (
             <Card className="mb-5 p-5">
               <Text className="mb-4 text-[18px] font-extrabold text-foreground">{editor.record ? 'Editar empréstimo' : 'Novo empréstimo'}</Text>
-              {termsLocked ? <Text className="mb-3 text-sm text-muted">Já há pagamentos neste empréstimo. A observação pode ser atualizada.</Text> : null}
+              {termsLocked ? <Text className="mb-3 text-sm text-muted">{dailyInterestLocked ? 'Empréstimo finalizado. A observação pode ser atualizada.' : 'Já há pagamentos neste empréstimo. Você pode corrigir os juros diários em reais e a observação.'}</Text> : null}
 
               <FieldLabel>Cliente</FieldLabel>
               <Pressable
@@ -248,7 +249,9 @@ export function LoansScreen({ navigation, route }: Props) {
               </View>
 
               <FieldLabel>Juros por atraso ao dia (R$)</FieldLabel>
-              <Input accessibilityLabel="Juros por atraso ao dia (R$)" editable={!termsLocked} className="mb-4" keyboardType="decimal-pad" onChangeText={setLateDailyInterestAmount} placeholder="0,00" value={lateDailyInterestAmount} />
+              <Input accessibilityLabel="Juros por atraso ao dia (R$)" editable={!dailyInterestLocked} className="mb-2" keyboardType="decimal-pad" onChangeText={setLateDailyInterestAmount} placeholder="Ex.: 10,00" value={lateDailyInterestAmount} />
+              <Text className="mb-4 text-[12px] leading-5 text-muted">Valor fixo somado a cada dia após o vencimento. Ex.: R$ 140,00 com R$ 10,00 por dia passa a R$ 150,00 no primeiro dia de atraso e R$ 160,00 no segundo.</Text>
+              {editor.record && !dailyInterestLocked ? <Text className="mb-4 text-[12px] leading-5 text-muted">Ao salvar, o novo valor será aplicado a todos os dias de atraso desde o vencimento atual. Pagamentos anteriores serão preservados e a alteração ficará no histórico.</Text> : null}
 
               <FieldLabel>Observações (opcional)</FieldLabel>
               <Input accessibilityLabel="Observações do empréstimo" className="mb-4" maxLength={500} multiline
@@ -315,6 +318,8 @@ export function LoansScreen({ navigation, route }: Props) {
                   </View>
                 </View>
 
+                <Text className="mb-2 text-[12px] text-muted">Juros mensais: {loan.monthlyInterestRatePercent.toLocaleString('pt-BR')}% · Diário: {formatCurrency(loan.lateDailyInterestAmount)}</Text>
+                {!paid && loan.daysLate > 0 ? <Text className="mb-3 text-[12px] text-muted">Atraso acumulado: {loan.daysLate} × {formatCurrency(loan.lateDailyInterestAmount)} = {formatCurrency(loan.daysLate * loan.lateDailyInterestAmount)}</Text> : null}
                 {loan.notes ? <Text className="mb-4 text-sm text-muted">{loan.notes}</Text> : null}
                 {expandedLoanId === loan.id ? (
                   <View className="mb-4 rounded-xl border border-border bg-background p-4">
@@ -378,6 +383,10 @@ export function LoansScreen({ navigation, route }: Props) {
             <Card className="w-full max-w-md p-5">
               <Text accessibilityRole="header" className="text-[18px] font-extrabold text-foreground">{pendingPayment.type === 'Full' ? 'Finalizar empréstimo' : 'Pagar somente os juros'}</Text>
               <Text className="mb-5 mt-1 text-[14px] text-muted">{pendingPayment.loan.customerName}</Text>
+              <Text className="mb-2 text-[18px] font-extrabold text-foreground">{formatCurrency(pendingPayment.type === 'Full' ? pendingPayment.loan.totalDue : pendingPayment.loan.interestDue)}</Text>
+              <Text className="mb-4 text-[12px] leading-5 text-muted">{pendingPayment.type === 'Full'
+                ? 'Quitação do valor emprestado, dos juros mensais e dos diários acumulados.'
+                : 'Inclui os juros mensais e todos os diários acumulados. O mês fica acertado e o valor emprestado continua em aberto. Os juros mensais voltam no próximo mês, com diários se houver atraso após o novo vencimento.'}</Text>
 
               <Text className="mb-1 font-bold text-foreground">Comprovante de pagamento (opcional)</Text>
               <Text className="mb-3 text-[12px] text-muted">PDF, JPG ou PNG de até 5 MB.</Text>

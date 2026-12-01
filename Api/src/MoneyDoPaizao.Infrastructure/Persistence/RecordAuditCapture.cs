@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using MoneyDoPaizao.Application.Interfaces;
+using MoneyDoPaizao.Application.Services;
 using MoneyDoPaizao.Domain.Entities;
 using MoneyDoPaizao.Domain.Enums;
 
@@ -41,6 +42,11 @@ internal static class RecordAuditCapture
                         && entry.Property(nameof(IManagedRecord.DeactivatedAtUtc)).IsModified;
                     var action = disabled ? "Deactivated" : entry.State == EntityState.Added ? "Created" : "Edited";
                     var changes = disabled ? [] : CaptureFields(entry, references);
+                    if (action == "Edited" && record is Loan editedLoan && editedLoan.Status == LoanStatus.Active
+                        && changes.Any(change => change.Field == nameof(Loan.LateDailyInterestAmount)))
+                    {
+                        CaptureLoanBalanceChanges(entry, editedLoan, now, changes);
+                    }
                     if (action != "Edited" || changes.Count > 0) Add(record, kind, action, changes);
                     break;
                 case PartyEventProduct line when parties.TryGetValue(line.PartyEventId, out var party):
@@ -79,6 +85,24 @@ internal static class RecordAuditCapture
             .Select(property => new Change(property.Metadata.Name,
                 isNew ? null : DisplayValue(property.OriginalValue, references),
                 DisplayValue(property.CurrentValue, references))).ToList();
+    }
+
+    private static void CaptureLoanBalanceChanges(EntityEntry entry, Loan loan, DateTime now, List<Change> changes)
+    {
+        var original = entry.OriginalValues;
+        var previousLoan = Loan.Create(loan.AccountId, original.GetValue<Guid>(nameof(Loan.CustomerId)),
+            original.GetValue<decimal>(nameof(Loan.PrincipalAmount)), original.GetValue<int>(nameof(Loan.DueDay)),
+            original.GetValue<decimal>(nameof(Loan.MonthlyInterestRatePercent)),
+            original.GetValue<decimal>(nameof(Loan.LateDailyInterestAmount)),
+            original.GetValue<DateOnly>(nameof(Loan.NextDueDate)), loan.CreatedAtUtc);
+        foreach (var payment in loan.Payments) previousLoan.Payments.Add(payment);
+
+        var before = LoanCalculator.Calculate(previousLoan, now);
+        var after = LoanCalculator.Calculate(loan, now);
+        if (before.InterestDue != after.InterestDue)
+            changes.Add(new Change(nameof(LoanCalculation.InterestDue), before.InterestDue, after.InterestDue));
+        if (before.TotalDue != after.TotalDue)
+            changes.Add(new Change(nameof(LoanCalculation.TotalDue), before.TotalDue, after.TotalDue));
     }
 
     private static bool IsAudited(string name) => name is not (

@@ -7,6 +7,24 @@ namespace MoneyDoPaizao.UnitTests;
 public sealed class LoanCalculatorTests
 {
     [Theory]
+    [InlineData(9, 0, 40, 140)]
+    [InlineData(10, 0, 40, 140)]
+    [InlineData(11, 1, 50, 150)]
+    [InlineData(12, 2, 60, 160)]
+    [InlineData(13, 3, 70, 170)]
+    public void CalculatesTheHundredReaisExampleWithoutCompounding(int day, int daysLate, int interest, int total)
+    {
+        var loan = Loan.Create(Guid.NewGuid(), Guid.NewGuid(), 100m, 10, 40m, 10m,
+            new DateOnly(2026, 11, 10), new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc));
+
+        var result = LoanCalculator.Calculate(loan, new DateTime(2026, 11, day, 12, 0, 0, DateTimeKind.Utc));
+
+        Assert.Equal(daysLate, result.DaysLate);
+        Assert.Equal(interest, result.InterestDue);
+        Assert.Equal(total, result.TotalDue);
+    }
+
+    [Theory]
     [InlineData(10, 0, 120, 420)]
     [InlineData(11, 1, 130, 430)]
     [InlineData(12, 2, 140, 440)]
